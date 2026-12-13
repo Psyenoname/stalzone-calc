@@ -1,0 +1,44 @@
+name: Обновление цен
+
+# Цены на подарки обновляются на серверах GitHub — ваш компьютер может быть выключен.
+# GitHub может запускать задание с задержкой в несколько минут — это нормально.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+# Не запускаем два обновления одновременно
+concurrency:
+  group: update-prices
+  cancel-in-progress: true
+
+jobs:
+  update-prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Получить файлы сайта
+        uses: actions/checkout@v4
+
+      - name: Установить Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Забрать цены с агрегатора
+        run: node prices.mjs
+
+      - name: Сохранить изменения в репозиторий
+        run: |
+          git config user.name "price-bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- prices.json prices.js; then
+            echo "Цены не изменились"
+          else
+            git add prices.json prices.js
+            git commit -m "Обновление цен"
+            git push
+          fi
