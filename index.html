@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>Калькулятор фарма подарков — STALZONE</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1e222b;
+    --border: #2a2f3a;
+    --text: #e7e9ee;
+    --muted: #8b93a3;
+    --accent: #ff8a1f;
+    --accent-2: #ffb257;
+    --green: #4ade80;
+    --red: #f87171;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 50% -10%, #1a1f2b 0%, var(--bg) 55%) fixed;
+    color: var(--text);
+    font-family: "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    padding: 24px 16px 64px;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+
+  header { margin-bottom: 20px; }
+  h1 {
+    font-size: clamp(20px, 3vw, 28px);
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+  }
+  h1 .accent { color: var(--accent); }
+  .sub { color: var(--muted); font-size: 14px; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin: 20px 0 16px;
+  }
+  .stat {
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .stat .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .stat .value { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat .value .unit { font-size: 13px; color: var(--muted); font-weight: 500; }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    margin-bottom: 14px;
+  }
+  button {
+    font: inherit; cursor: pointer; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+    padding: 9px 14px; transition: .15s ease;
+  }
+  button:hover { border-color: #3a4150; background: #232833; }
+  button:active { transform: translateY(1px); }
+  button.primary {
+    background: linear-gradient(180deg, var(--accent-2), var(--accent));
+    color: #241300; border-color: transparent; font-weight: 700;
+  }
+  button.primary:hover { filter: brightness(1.06); background: linear-gradient(180deg, var(--accent-2), var(--accent)); }
+  button.ghost { background: transparent; }
+  button.small { padding: 6px 10px; font-size: 13px; }
+  button:disabled { opacity: .55; cursor: default; }
+
+  .status { color: var(--muted); font-size: 13px; margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.ok { background: var(--green); box-shadow: 0 0 8px rgba(74,222,128,.7); }
+  .dot.err { background: var(--red); }
+  .dot.loading { background: var(--accent); animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+
+  /* Панель совместного расчёта */
+  .syncbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    background: linear-gradient(180deg, rgba(30,34,43,.9), rgba(23,26,33,.9));
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px 14px; margin-bottom: 14px;
+  }
+  .sync-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .sync-title { font-size: 13px; color: var(--muted); }
+  .room-chip {
+    font-family: Consolas, "Courier New", monospace; font-size: 14px; letter-spacing: .08em;
+    color: var(--accent-2); background: var(--panel-2); border: 1px solid var(--border);
+    padding: 4px 9px; border-radius: 8px; user-select: all;
+  }
+  .sync-state { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .online { color: var(--green); }
+  #mqttText { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    text-align: right; font-size: 12px; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--muted); font-weight: 600; padding: 12px 14px; background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+  }
+  thead th:first-child { text-align: left; }
+  tbody td { padding: 10px 14px; border-bottom: 1px solid rgba(42,47,58,.6); text-align: right; vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: rgba(255,255,255,.015); }
+  td.name { text-align: left; }
+  .item-name { font-weight: 600; }
+  .item-meta { color: var(--muted); font-size: 12px; margin-top: 2px; min-height: 14px; }
+  .badge {
+    display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 999px;
+    background: rgba(255,138,31,.15); color: var(--accent-2); margin-left: 6px; vertical-align: middle;
+  }
+
+  .price-cell { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; }
+  input[type="number"] {
+    font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px;
+    width: 110px; text-align: right; font-variant-numeric: tabular-nums;
+    appearance: textfield; -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="number"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,138,31,.15); }
+  input[type="number"].qty { width: 74px; }
+  .reset {
+    padding: 4px 7px; font-size: 12px; line-height: 1; border-radius: 7px; color: var(--muted);
+    visibility: hidden;
+  }
+  .reset.show { visibility: visible; }
+  .sum { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .sum.zero { color: var(--muted); font-weight: 400; }
+
+  .hint {
+    margin-top: 16px; color: var(--muted); font-size: 13px; line-height: 1.6;
+    border-left: 2px solid var(--border); padding-left: 12px;
+  }
+  .hint code {
+    background: var(--panel-2); padding: 1px 6px; border-radius: 5px;
+    font-family: Consolas, monospace; font-size: 12px; color: var(--accent-2);
+  }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; user-select: none; cursor: pointer; }
+  .toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(12px);
+    background: #232833; border: 1px solid var(--border); color: var(--text);
+    padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0;
+    transition: .2s ease; pointer-events: none; z-index: 50; max-width: 90vw;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 560px) {
+    thead th, tbody td { padding: 9px 8px; }
+    .item-meta { display: none; }
+    input[type="number"] { width: 88px; }
+    input[type="number"].qty { width: 60px; }
+    .stat .value { font-size: 18px; }
+    .status { width: 100%; margin-left: 0; }
+    #mqttText { max-width: 150px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Калькулятор фарма <span class="accent">подарков</span></h1>
+    <div class="sub">Укажите количество — сумма посчитается автоматически. Расчёт можно вести вместе с друзьями в реальном времени.</div>
+  </header>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="label">Всего подарков</div>
+      <div class="value"><span id="totalQty">0</span></div>
+    </div>
+    <div class="stat">
+      <div class="label">Итоговая сумма</div>
+      <div class="value"><span id="totalSum">0</span> <span class="unit">₽</span></div>
+    </div>
+    <div class="stat">
+      <div class="label">Средняя цена</div>
+      <div class="value"><span id="avgPrice">—</span> <span class="unit">₽/шт</span></div>
+    </div>
+  </div>
+
+  <div class="syncbar">
+    <div class="sync-left">
+      <span class="sync-title">Совместный расчёт · комната</span>
+      <span class="room-chip" id="roomCode">—</span>
+      <button id="copyInviteBtn" class="small">Пригласить друга</button>
+      <button id="changeRoomBtn" class="small ghost">Другая комната</button>
+    </div>
+    <div class="sync-state">
+      <span class="dot" id="mqttDot"></span>
+      <span id="mqttText">Не подключено</span>
+      <span class="online" id="onlineText"></span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button id="refreshBtn" class="primary">Обновить цены</button>
+    <button id="resetQtyBtn" class="ghost">Сбросить количества</button>
+    <label class="toggle" title="Обновлять цены каждые 5 минут">
+      <input type="checkbox" id="autoRefresh" checked> автообновление
+    </label>
+    <span class="status" id="status"><span class="dot loading"></span><span id="statusText">Загружаю цены…</span></span>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Название</th>
+          <th>Цена за штуку, ₽</th>
+          <th>Количество</th>
+          <th>Сумма, ₽</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"><!-- строки строятся скриптом --></tbody>
+    </table>
+  </div>
+
+  <div class="hint" id="hint"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Библиотека синхронизации (лежит рядом с файлом) -->
+<script src="mqtt.min.js"></script>
+<!-- Статические цены: позволяют открыть файл двойным кликом, без сервера -->
+<script src="prices.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // Запасные цены на случай, если prices.js ещё не сгенерирован
+  const FALLBACK = {
+    updatedAt: null,
+    source: 'значения по умолчанию',
+    items: [
+      { id: 'ogromnyy-podarok', name: 'Огромный подарок',  price: 16634, deals: null },
+      { id: 'bolshoy-podarok',   name: 'Большой подарок',   price: 7939,  deals: null },
+      { id: 'obychnyy-podarok',  name: 'Обычный подарок',   price: 5234,  deals: null },
+      { id: 'malenkiy-podarok',  name: 'Маленький подарок', price: 5213,  deals: null },
+      { id: 'skromnyy-podarok',  name: 'Скромный подарок',  price: 5727,  deals: null },
+    ],
+  };
+
+  const QTY_KEY = 'stalzone.gifts.qty.v1';
+  const MANUAL_KEY = 'stalzone.gifts.manual.v1';
+  const META_KEY = 'stalzone.gifts.meta.v1';
+  const MARKET_KEY = 'stalzone.gifts.market.v1';
+  const AUTO_KEY = 'stalzone.gifts.auto.v1';
+  const ROOM_KEY = 'stalzone.gifts.room.v1';
+  const LAMPORT_KEY = 'stalzone.gifts.lamport.v1';
+  const AUTO_INTERVAL_MS = 5 * 60 * 1000;
+
+  // Публичные MQTT-брокеры (работают из РФ без VPN, без регистрации).
+  const BROKERS = [
+    { name: 'HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' },
+    { name: 'EMQX',   url: 'wss://broker.emqx.io:8084/mqtt' },
+  ];
+  const TOPIC_PREFIX = 'stalzone/farm/';
+  const PRESENCE_INTERVAL_MS = 20000;
+  const PRESENCE_TTL_MS = 65000;
+
+  const nf = new Intl.NumberFormat('ru-RU');
+  const fmt = (n) => nf.format(Math.round(Number(n) || 0));
+  const $ = (id) => document.getElementById(id);
+  const tbody = $('tbody');
+  const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+  // Известные статические хостинги: у них нет /api/prices, цены читаем из prices.json.
+  // ?prices=static|server — ручной выбор режима (для своих доменов и проверок).
+  const STATIC_HOSTS = ['github.io', 'netlify.app', 'pages.dev', 'vercel.app', 'surge.sh'];
+  const pricesMode = new URLSearchParams(location.search).get('prices');
+  const isStaticHost =
+    pricesMode === 'static' ||
+    (pricesMode !== 'server' &&
+      STATIC_HOSTS.some((h) => location.hostname === h || location.hostname.endsWith('.' + h)));
+
+  const state = {
+    items: [],        // { id, name, price, deals }
+    qty: {},          // id -> количество
+    manual: {},       // id -> цена вручную
+    meta: { qty: {}, manual: {}, market: null }, // версии полей для слияния
+    market: null,     // последние рыночные цены
+    staticMarket: null,
+    marketFromSync: false,
+    priceSource: null, // 'server' — локальный сервер, 'static' — prices.json (хостинг)
+    rowEls: {},
+    peers: {},        // clientId -> время последнего присутствия
+    auto: true,
+    room: '',
+  };
+
+  // ---------- утилиты ----------
+  const rand = (n) => {
+    const a = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    let s = '';
+    crypto.getRandomValues(new Uint8Array(n)).forEach((b) => { s += a[b % a.length]; });
+    return s;
+  };
+  const genRoom = () => (rand(4) + '-' + rand(4)).toUpperCase();
+  const sanitizeRoom = (s) => String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 32);
+  const clientId = 'szcalc_' + rand(10);
+  const myName = 'Участник ' + rand(3).toUpperCase();
+
+  // ---------- localStorage ----------
+  function loadStore(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch { return fallback; }
+  }
+  function saveStore(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+  }
+
+  // ---------- логические часы (для слияния без конфликтов) ----------
+  let lamport = Number(loadStore(LAMPORT_KEY, 0)) || 0;
+  function tick() {
+    lamport = Math.max(Date.now(), lamport + 1);
+    saveStore(LAMPORT_KEY, lamport);
+    return lamport;
+  }
+  function observe(t) {
+    if (Number.isFinite(t) && t > lamport) {
+      lamport = t;
+      saveStore(LAMPORT_KEY, lamport);
+    }
+  }
+  function newer(remote, local) {
+    if (!remote || !Number.isFinite(remote.t)) return false;
+    if (!local) return true;
+    return remote.t > local.t || (remote.t === local.t && String(remote.c) > String(local.c));
+  }
+
+  function saveAll() {
+    saveStore(QTY_KEY, state.qty);
+    saveStore(MANUAL_KEY, state.manual);
+    saveStore(META_KEY, state.meta);
+    if (state.market) saveStore(MARKET_KEY, state.market);
+  }
+
+  // ---------- цены и строки ----------
+  function priceOf(item) {
+    const manual = state.manual[item.id];
+    return Number.isFinite(manual) && manual > 0 ? manual : (item.price || 0);
+  }
+
+  function refreshItems() {
+    const data = state.market || state.staticMarket;
+    if (!data || !Array.isArray(data.items)) return;
+    const byId = new Map(state.items.map((i) => [i.id, i]));
+    for (const it of data.items) {
+      const old = byId.get(it.id) || {};
+      byId.set(it.id, {
+        id: it.id,
+        name: it.name || old.name || it.id,
+        price: Number(it.price) || 0,
+        deals: it.deals ?? null,
+      });
+    }
+    state.items = [...byId.values()];
+  }
+
+  function updateTotals() {
+    let totalQty = 0;
+    let totalSum = 0;
+    for (const item of state.items) {
+      const qty = Number(state.qty[item.id]) || 0;
+      const sum = priceOf(item) * qty;
+      totalQty += qty;
+      totalSum += sum;
+
+      const els = state.rowEls[item.id];
+      if (els) {
+        els.sumEl.textContent = fmt(sum);
+        els.sumEl.classList.toggle('zero', sum === 0);
+      }
+    }
+    $('totalQty').textContent = fmt(totalQty);
+    $('totalSum').textContent = fmt(totalSum);
+    $('avgPrice').textContent = totalQty > 0 ? fmt(totalSum / totalQty) : '—';
+  }
+
+  function buildRows() {
+    tbody.innerHTML = '';
+    state.rowEls = {};
+
+    for (const item of state.items) {
+      const tr = document.createElement('tr');
+
+      const tdName = document.createElement('td');
+      tdName.className = 'name';
+      const nameLine = document.createElement('div');
+      nameLine.className = 'item-name';
+      nameLine.textContent = item.name;
+      if (state.manual[item.id] !== undefined) {
+        const b = document.createElement('span');
+        b.className = 'badge';
+        b.textContent = 'вручную';
+        nameLine.appendChild(b);
+      }
+      const meta = document.createElement('div');
+      meta.className = 'item-meta';
+      meta.textContent = item.deals ? `сделок за сутки: ${fmt(item.deals)}` : '';
+      tdName.append(nameLine, meta);
+
+      const tdPrice = document.createElement('td');
+      const priceWrap = document.createElement('div');
+      priceWrap.className = 'price-cell';
+      const priceInput = document.createElement('input');
+      priceInput.type = 'number';
+      priceInput.min = '0';
+      priceInput.step = '1';
+      priceInput.inputMode = 'numeric';
+      priceInput.value = priceOf(item) || '';
+      priceInput.title = 'Можно изменить вручную — цена синхронизируется с друзьями';
+      const resetBtn = document.createElement('button');
+      resetBtn.className = 'reset' + (state.manual[item.id] !== undefined ? ' show' : '');
+      resetBtn.title = 'Вернуть цену с рынка';
+      resetBtn.textContent = '↺';
+      priceWrap.append(priceInput, resetBtn);
+      tdPrice.appendChild(priceWrap);
+
+      const tdQty = document.createElement('td');
+      const qtyInput = document.createElement('input');
+      qtyInput.type = 'number';
+      qtyInput.min = '0';
+      qtyInput.step = '1';
+      qtyInput.inputMode = 'numeric';
+      qtyInput.className = 'qty';
+      qtyInput.value = Number(state.qty[item.id]) || '';
+      qtyInput.placeholder = '0';
+      tdQty.appendChild(qtyInput);
+
+      const tdSum = document.createElement('td');
+      const sumEl = document.createElement('span');
+      sumEl.className = 'sum zero';
+      sumEl.textContent = '0';
+      tdSum.appendChild(sumEl);
+
+      tr.append(tdName, tdPrice, tdQty, tdSum);
+      tbody.appendChild(tr);
+
+      state.rowEls[item.id] = { priceInput, qtyInput, sumEl, resetBtn, nameEl: nameLine };
+
+      // --- количество ---
+      qtyInput.addEventListener('input', () => {
+        const v = Math.max(0, Math.floor(Number(qtyInput.value) || 0));
+        state.qty[item.id] = v;
+        state.meta.qty[item.id] = { t: tick(), c: clientId };
+        saveAll();
+        updateTotals();
+        schedulePublish();
+      });
+
+      // --- ручная цена ---
+      priceInput.addEventListener('input', () => {
+        const v = Number(priceInput.value);
+        if (priceInput.value === '' || !Number.isFinite(v) || v <= 0) {
+          delete state.manual[item.id];
+        } else {
+          state.manual[item.id] = v;
+        }
+        state.meta.manual[item.id] = { t: tick(), c: clientId };
+        updateManualUi(item);
+        saveAll();
+        updateTotals();
+        schedulePublish();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        delete state.manual[item.id];
+        state.meta.manual[item.id] = { t: tick(), c: clientId };
+        priceInput.value = item.price || '';
+        updateManualUi(item);
+        saveAll();
+        updateTotals();
+        schedulePublish();
+      });
+    }
+
+    updateTotals();
+  }
+
+  function updateManualUi(item) {
+    const els = state.rowEls[item.id];
+    if (!els) return;
+    const isManual = state.manual[item.id] !== undefined;
+    els.resetBtn.classList.toggle('show', isManual);
+
+    let badge = els.nameEl.querySelector('.badge');
+    if (isManual && !badge) {
+      badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = 'вручную';
+      els.nameEl.appendChild(badge);
+    } else if (!isManual && badge) {
+      badge.remove();
+    }
+  }
+
+  function rebuildMeta() {
+    for (const item of state.items) {
+      const els = state.rowEls[item.id];
+      if (!els) continue;
+      const row = els.priceInput.closest('tr');
+      const m = row && row.querySelector('.item-meta');
+      if (m) m.textContent = item.deals ? `сделок за сутки: ${fmt(item.deals)}` : '';
+    }
+  }
+
+  // Применяем всё локальное состояние к интерфейсу
+  function applyToUi() {
+    refreshItems();
+    for (const item of state.items) {
+      const els = state.rowEls[item.id];
+      if (!els) { buildRows(); return; }
+      if (document.activeElement !== els.priceInput) {
+        els.priceInput.value = priceOf(item) || '';
+      }
+      if (document.activeElement !== els.qtyInput) {
+        els.qtyInput.value = Number(state.qty[item.id]) || '';
+      }
+      updateManualUi(item);
+    }
+    rebuildMeta();
+    updateTotals();
+    if (state.market) {
+      setStatus('ok', statusText(state.market) + (state.marketFromSync ? ' · синхронизировано' : ''));
+    }
+  }
+
+  function setStatus(kind, text) {
+    const dot = document.querySelector('#status .dot');
+    dot.className = 'dot ' + kind;
+    $('statusText').textContent = text;
+  }
+
+  function statusText(data) {
+    const when = data.updatedAt
+      ? new Date(data.updatedAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+      : 'неизвестно';
+    const src = data.source ? ` · ${data.source}` : '';
+    return `Цены на ${when}${src}`;
+  }
+
+  function updateHint() {
+    const hint = $('hint');
+    const syncPart = 'Расчёт синхронизируется с друзьями через защищённое соединение (публичный MQTT-брокер), без VPN и регистрации. Другу достаточно открыть эту же ссылку и ввести код комнаты.';
+    let howPrices;
+    if (!isHttp) {
+      howPrices =
+        'Страница открыта как файл: рыночные цены приходят из <code>prices.js</code> или от участника с запущенным <code>start.bat</code>.';
+    } else if (state.priceSource === 'static') {
+      howPrices =
+        'Цены с <code>stalzone-eco.com</code> обновляются автоматически на сервере сайта (файл <code>prices.json</code>) и подгружаются этой страницей. ' +
+        'Кнопка «Обновить цены» перечитывает файл.';
+    } else if (state.priceSource === 'server') {
+      howPrices =
+        'Цены берутся с <code>stalzone-eco.com</code> (цена за штуку и число сделок за сутки). ' +
+        'Автообновление — раз в 5 минут, пока запущен локальный сервер.';
+    } else {
+      howPrices = 'Цены загружаются автоматически.';
+    }
+    hint.innerHTML = howPrices + ' ' + syncPart + ' Любую цену можно поправить вручную — она тоже синхронизируется.';
+  }
+
+  // ---------- рыночные цены ----------
+  function pickNewerMarket(a, b) {
+    const ta = a && a.updatedAt ? Date.parse(a.updatedAt) : 0;
+    const tb = b && b.updatedAt ? Date.parse(b.updatedAt) : 0;
+    return tb > ta ? b : a;
+  }
+
+  // Локально полученные цены (сервер/статика). Публикуем их в комнату.
+  function applyMarketLocal(data) {
+    if (!data || !Array.isArray(data.items) || !data.items.length) return;
+    const t = Date.parse(data.updatedAt) || 0;
+    const prevT = state.market ? (Date.parse(state.market.updatedAt) || 0) : 0;
+    if (t && prevT && t < prevT) return; // не откатываемся на старьё
+    state.market = data;
+    state.meta.market = { t: t || Date.now(), c: clientId };
+    state.marketFromSync = false;
+    saveAll();
+    applyToUi();
+    schedulePublish();
+  }
+
+  // Пришли цены от другого участника
+  function applyMarketRemote(data) {
+    if (!data || !Array.isArray(data.items) || !data.items.length) return;
+    state.market = data;
+    state.marketFromSync = true;
+    saveAll();
+    applyToUi();
+  }
+
+  // ---------- синхронизация (MQTT) ----------
+  let mqttClient = null;
+  let mqttConnected = false;
+  let brokerIndex = 0;
+  let presenceTimer = null;
+  let publishTimer = null;
+  let reconnectTimer = null;
+
+  function topic() { return TOPIC_PREFIX + state.room; }
+
+  function setSyncStatus(kind, text) {
+    const dot = $('mqttDot');
+    if (dot) dot.className = 'dot ' + kind;
+    const el = $('mqttText');
+    if (el) el.textContent = text;
+  }
+
+  function updateOnlineUi() {
+    const count = 1 + Object.keys(state.peers).length;
+    $('onlineText').textContent = mqttConnected ? `· ${count} онлайн` : '';
+  }
+
+  function cleanupPeers() {
+    const now = Date.now();
+    for (const [id, seen] of Object.entries(state.peers)) {
+      if (now - seen > PRESENCE_TTL_MS) delete state.peers[id];
+    }
+  }
+
+  function publish(obj) {
+    if (!mqttConnected || !mqttClient) return;
+    try {
+      mqttClient.publish(topic(), JSON.stringify(obj), { qos: 0, retain: false });
+    } catch {}
+  }
+
+  function publishPresence() {
+    publish({ type: 'presence', from: clientId, name: myName, t: Date.now() });
+  }
+
+  function stateSnapshot() {
+    const snap = { qty: {}, manual: {} };
+    for (const [id, m] of Object.entries(state.meta.qty)) {
+      snap.qty[id] = { v: Number(state.qty[id]) || 0, t: m.t, c: m.c };
+    }
+    for (const [id, m] of Object.entries(state.meta.manual)) {
+      snap.manual[id] = { v: state.manual[id] ?? null, t: m.t, c: m.c };
+    }
+    if (state.market && state.meta.market) {
+      snap.market = { v: state.market, t: state.meta.market.t, c: state.meta.market.c };
+    }
+    return snap;
+  }
+
+  // Полное состояние публикуем с retain — новый участник сразу получит последние данные.
+  function publishState(retain) {
+    if (!mqttConnected || !mqttClient) return;
+    try {
+      mqttClient.publish(
+        topic(),
+        JSON.stringify({ type: 'state', from: clientId, name: myName, state: stateSnapshot() }),
+        { qos: 0, retain: !!retain }
+      );
+    } catch {}
+  }
+
+  function schedulePublish() {
+    if (publishTimer) clearTimeout(publishTimer);
+    publishTimer = setTimeout(() => publishState(true), 200);
+  }
+
+  function mergeState(remote) {
+    if (!remote) return;
+    let changed = false;
+
+    if (remote.qty) {
+      for (const [id, f] of Object.entries(remote.qty)) {
+        observe(f.t);
+        if (newer(f, state.meta.qty[id])) {
+          state.qty[id] = Number(f.v) || 0;
+          state.meta.qty[id] = { t: f.t, c: f.c };
+          changed = true;
+        }
+      }
+    }
+
+    if (remote.manual) {
+      for (const [id, f] of Object.entries(remote.manual)) {
+        observe(f.t);
+        if (newer(f, state.meta.manual[id])) {
+          if (f.v == null || !(Number(f.v) > 0)) delete state.manual[id];
+          else state.manual[id] = Number(f.v);
+          state.meta.manual[id] = { t: f.t, c: f.c };
+          changed = true;
+        }
+      }
+    }
+
+    if (remote.market && remote.market.v) {
+      const v = remote.market.v;
+      const curT = state.market ? (Date.parse(state.market.updatedAt) || 0) : 0;
+      const rT = Date.parse(v.updatedAt) || remote.market.t || 0;
+      if (rT > curT && Array.isArray(v.items) && v.items.length) {
+        state.meta.market = { t: rT, c: remote.market.c };
+        applyMarketRemote(v);
+        changed = false; // applyMarketRemote уже обновил интерфейс
+      }
+    }
+
+    if (changed) {
+      saveAll();
+      applyToUi();
+    }
+  }
+
+  function onMqttMessage(_topic, payload) {
+    let msg;
+    try { msg = JSON.parse(payload.toString()); } catch { return; }
+    if (!msg || typeof msg !== 'object' || msg.from === clientId) return;
+
+    switch (msg.type) {
+      case 'state':
+        mergeState(msg.state);
+        break;
+      case 'hello':
+        publishPresence();
+        publishState(true);
+        break;
+      case 'presence':
+        state.peers[msg.from] = Date.now();
+        updateOnlineUi();
+        break;
+      case 'bye':
+        delete state.peers[msg.from];
+        updateOnlineUi();
+        break;
+    }
+  }
+
+  function openBroker() {
+    if (typeof mqtt === 'undefined') {
+      setSyncStatus('err', 'Нет mqtt.min.js — синхронизация выключена');
+      return;
+    }
+    const broker = BROKERS[brokerIndex % BROKERS.length];
+    setSyncStatus('loading', `Подключаюсь · ${broker.name}…`);
+    $('onlineText').textContent = '';
+
+    let client;
+    try {
+      client = mqtt.connect(broker.url, {
+        clientId,
+        connectTimeout: 12000,
+        reconnectPeriod: 0,
+        clean: true,
+        protocolVersion: 4,
+      });
+    } catch (err) {
+      setSyncStatus('err', 'Ошибка подключения: ' + err.message);
+      return;
+    }
+    mqttClient = client;
+    let settled = false;
+
+    const fail = () => {
+      if (settled) return;
+      settled = true;
+      mqttConnected = false;
+      try { client.end(true); } catch {}
+      brokerIndex += 1;
+      setSyncStatus('loading', 'Нет связи, пробую другой сервер…');
+      reconnectTimer = setTimeout(openBroker, 700);
+    };
+
+    const timer = setTimeout(fail, 14000);
+
+    client.on('connect', () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      mqttConnected = true;
+      brokerIndex = 0;
+      setSyncStatus('ok', `Подключено · ${broker.name}`);
+      client.subscribe(topic(), { qos: 0 }, (err) => {
+        if (err) { setSyncStatus('err', 'Не удалось подписаться'); return; }
+        publishPresence();
+        publish({ type: 'hello', from: clientId, name: myName });
+        publishState(true);
+      });
+      if (presenceTimer) clearInterval(presenceTimer);
+      presenceTimer = setInterval(() => {
+        publishPresence();
+        cleanupPeers();
+        updateOnlineUi();
+      }, PRESENCE_INTERVAL_MS);
+      cleanupPeers();
+      updateOnlineUi();
+    });
+
+    client.on('error', () => fail());
+
+    client.on('close', () => {
+      if (!settled) { fail(); return; }
+      if (mqttConnected) {
+        mqttConnected = false;
+        updateOnlineUi();
+        setSyncStatus('err', 'Связь потеряна, переподключаюсь…');
+        if (reconnectTimer) clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(openBroker, 3000);
+      }
+    });
+
+    client.on('message', onMqttMessage);
+  }
+
+  function connectSync() {
+    if (typeof mqtt === 'undefined') {
+      setSyncStatus('err', 'Синхронизация недоступна (нет mqtt.min.js)');
+      return;
+    }
+    brokerIndex = 0;
+    openBroker();
+  }
+
+  function disconnectSync() {
+    if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    if (publishTimer) { clearTimeout(publishTimer); publishTimer = null; }
+    if (mqttClient) {
+      try { publish({ type: 'bye', from: clientId }); } catch {}
+      try { mqttClient.end(true); } catch {}
+    }
+    mqttClient = null;
+    mqttConnected = false;
+    state.peers = {};
+    updateOnlineUi();
+  }
+
+  // ---------- комната ----------
+  function updateRoomUi() {
+    $('roomCode').textContent = state.room.toUpperCase();
+  }
+
+  function inviteText() {
+    if (isHttp) {
+      const url = new URL(location.href);
+      url.searchParams.set('room', state.room);
+      return `Открой калькулятор: ${url.toString()}`;
+    }
+    return `Код комнаты: ${state.room.toUpperCase()}\nОткрой calculator.html, нажми «Другая комната» и введи этот код.`;
+  }
+
+  let toastTimer = null;
+  function toast(text) {
+    const el = $('toast');
+    el.textContent = text;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  async function copyInvite() {
+    const text = inviteText();
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Приглашение скопировано — отправьте другу');
+    } catch {
+      prompt('Скопируйте приглашение:', text);
+    }
+  }
+
+  function setRoom(room) {
+    state.room = room;
+    saveStore(ROOM_KEY, room);
+    if (isHttp) {
+      const url = new URL(location.href);
+      url.searchParams.set('room', room);
+      history.replaceState(null, '', url);
+    }
+    updateRoomUi();
+    disconnectSync();
+    connectSync();
+  }
+
+  function initRoom() {
+    const fromUrl = sanitizeRoom(new URLSearchParams(location.search).get('room'));
+    const stored = sanitizeRoom(loadStore(ROOM_KEY, ''));
+    const room = fromUrl || stored || sanitizeRoom(genRoom());
+    state.room = room;
+    saveStore(ROOM_KEY, room);
+    if (isHttp) {
+      const url = new URL(location.href);
+      if (url.searchParams.get('room') !== room) {
+        url.searchParams.set('room', room);
+        history.replaceState(null, '', url);
+      }
+    }
+    updateRoomUi();
+  }
+
+  // ---------- загрузка цен ----------
+  // 1) Локальный сервер (start.bat) — свежие цены напрямую с агрегатора.
+  // 2) Статический prices.json — для GitHub Pages и других хостингов:
+  //    файл обновляет GitHub Actions, а страница просто читает его (CORS не мешает).
+  async function fetchPrices(force) {
+    if (isHttp) {
+      if (!isStaticHost) {
+        try {
+          const res = await fetch('api/prices' + (force ? '?force=1' : ''), { cache: 'no-store' });
+          const ct = res.headers.get('content-type') || '';
+          if (res.ok && ct.includes('json')) {
+            const data = await res.json();
+            if (data && Array.isArray(data.items)) return { data, kind: 'server' };
+          }
+        } catch {
+          /* локального сервера нет — читаем статический файл */
+        }
+      }
+      const res = await fetch('prices.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('prices.json: ' + res.status);
+      const data = await res.json();
+      if (!data || !Array.isArray(data.items)) throw new Error('prices.json пуст');
+      return { data, kind: 'static' };
+    }
+    throw new Error('страница открыта как файл');
+  }
+
+  async function refreshFromServer(force) {
+    if (!isHttp) {
+      toast('Рыночные цены обновляет участник с запущенным start.bat');
+      return;
+    }
+    const btn = $('refreshBtn');
+    btn.disabled = true;
+    setStatus('loading', force ? 'Обновляю цены…' : 'Проверяю цены…');
+    try {
+      const { data, kind } = await fetchPrices(force);
+      state.priceSource = kind;
+      if (data && data.ok === false && data.stale) {
+        applyMarketLocal(data);
+        setStatus('err', 'Источник недоступен — показаны последние цены');
+      } else if (!data || !Array.isArray(data.items)) {
+        throw new Error(data && data.error ? data.error : 'пустой ответ');
+      } else {
+        applyMarketLocal(data);
+        setStatus('ok', statusText(data));
+      }
+    } catch (err) {
+      setStatus('err', 'Не удалось обновить: ' + (err.message || err));
+    } finally {
+      btn.disabled = false;
+      updateHint();
+    }
+  }
+
+  // ---------- автообновление цен ----------
+  let autoTimer = null;
+  function setupAuto() {
+    const enabled = state.auto && isHttp;
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    if (enabled) autoTimer = setInterval(() => refreshFromServer(false), AUTO_INTERVAL_MS);
+  }
+
+  // ---------- инициализация ----------
+  function init() {
+    state.qty = loadStore(QTY_KEY, {});
+    state.manual = loadStore(MANUAL_KEY, {});
+    const savedMeta = loadStore(META_KEY, null);
+    if (savedMeta && typeof savedMeta === 'object') {
+      state.meta = {
+        qty: savedMeta.qty || {},
+        manual: savedMeta.manual || {},
+        market: savedMeta.market || null,
+      };
+    }
+    state.auto = loadStore(AUTO_KEY, true);
+
+    state.staticMarket = window.GIFT_PRICES || FALLBACK;
+    const storedMarket = loadStore(MARKET_KEY, null);
+    state.market = pickNewerMarket(storedMarket, state.staticMarket) || state.staticMarket;
+    if (!state.meta.market && state.market && state.market.updatedAt) {
+      state.meta.market = { t: Date.parse(state.market.updatedAt) || 0, c: 'local' };
+    }
+    refreshItems();
+    buildRows();
+    setStatus('ok', statusText(state.market));
+
+    // кнопки
+    $('refreshBtn').addEventListener('click', () => refreshFromServer(true));
+    $('resetQtyBtn').addEventListener('click', () => {
+      for (const item of state.items) {
+        state.qty[item.id] = 0;
+        state.meta.qty[item.id] = { t: tick(), c: clientId };
+      }
+      saveAll();
+      applyToUi();
+      schedulePublish();
+    });
+    $('copyInviteBtn').addEventListener('click', copyInvite);
+    $('changeRoomBtn').addEventListener('click', () => {
+      const input = prompt('Введите код комнаты (например, ABCD-1234):', state.room.toUpperCase());
+      if (input == null) return;
+      const room = sanitizeRoom(input);
+      if (!room) { alert('Некорректный код комнаты'); return; }
+      if (room === state.room) return;
+      setRoom(room);
+      toast('Комната изменена: ' + room.toUpperCase());
+    });
+
+    const auto = $('autoRefresh');
+    auto.checked = !!state.auto;
+    auto.addEventListener('change', () => {
+      state.auto = auto.checked;
+      saveStore(AUTO_KEY, state.auto);
+      setupAuto();
+    });
+    setupAuto();
+
+    if (!isHttp) {
+      $('autoRefresh').checked = false;
+      $('autoRefresh').disabled = true;
+    }
+
+    updateHint();
+
+    // комната и синхронизация
+    initRoom();
+    connectSync();
+
+    // свежие цены с сервера, если он есть
+    if (isHttp) refreshFromServer(false);
+
+    window.addEventListener('beforeunload', () => {
+      try { publish({ type: 'bye', from: clientId }); } catch {}
+      try { if (mqttClient) mqttClient.end(true); } catch {}
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+  // Небольшой отладочный доступ (не влияет на работу)
+  window.__calc = {
+    state,
+    isConnected: () => mqttConnected,
+    room: () => state.room,
+    setMarket: (data) => applyMarketLocal(data),
+  };
+})();
+</script>
+</body>
+</html>
