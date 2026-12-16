@@ -2,6 +2,9 @@ name: Обновление цен
 
 # Цены на подарки обновляются на серверах GitHub — ваш компьютер может быть выключен.
 # GitHub может запускать задание с задержкой в несколько минут — это нормально.
+# Важно: для ПУБЛИЧНОГО репозитория GitHub отключает schedule после ~60 дней
+# без коммитов. Поэтому, если цены не изменились, бот делает keepalive-коммит,
+# чтобы расписание не выключалось.
 on:
   schedule:
     - cron: '*/15 * * * *'
@@ -37,6 +40,21 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           if git diff --quiet -- prices.json prices.js; then
             echo "Цены не изменились"
+            # Keepalive: GitHub отключает schedule у публичных репозиториев после
+            # ~60 дней без активности. Раз в 25 дней обновляем метку, чтобы этого
+            # не произошло (это обычный коммит в репо).
+            last=$(git log -1 --format=%ct)
+            now=$(date +%s)
+            days=$(( (now - last) / 86400 ))
+            echo "Дней с последнего коммита: $days"
+            if [ "$days" -ge 25 ]; then
+              date -u +"%Y-%m-%dT%H:%M:%SZ" > .github/keepalive.txt
+              git add .github/keepalive.txt
+              git commit -m "keepalive: сохранить автообновление цен"
+              git push
+            else
+              echo "Keepalive пока не нужен"
+            fi
           else
             git add prices.json prices.js
             git commit -m "Обновление цен"
