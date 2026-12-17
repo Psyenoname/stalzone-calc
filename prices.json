@@ -1,34 +1,34 @@
 {
-  "updatedAt": "2026-12-17T01:56:27.660Z",
+  "updatedAt": "2026-12-17T08:19:37.137Z",
   "source": "stalzone-eco.com",
   "currency": "RUB",
   "items": [
     {
       "id": "ogromnyy-podarok",
       "name": "Огромный подарок",
-      "price": 15353,
-      "deals": 50430,
+      "price": 15344,
+      "deals": 49720,
       "available": true
     },
     {
       "id": "bolshoy-podarok",
       "name": "Большой подарок",
-      "price": 23789,
-      "deals": 83812,
+      "price": 23859,
+      "deals": 83324,
       "available": true
     },
     {
       "id": "obychnyy-podarok",
       "name": "Обычный подарок",
-      "price": 7231,
-      "deals": 16776,
+      "price": 7271,
+      "deals": 16540,
       "available": true
     },
     {
       "id": "malenkiy-podarok",
       "name": "Маленький подарок",
-      "price": 5817,
-      "deals": 70192,
+      "price": 5821,
+      "deals": 70368,
       "available": true
     },
     {
