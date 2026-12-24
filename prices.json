@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-24T02:25:56.168Z",
+  "updatedAt": "2026-12-24T09:14:18.369Z",
   "source": "stalzone-eco.com",
   "currency": "RUB",
   "items": [
     {
       "id": "ogromnyy-podarok",
       "name": "Огромный подарок",
-      "price": 12478,
-      "deals": 150317,
+      "price": 12358,
+      "deals": 153621,
       "available": true
     },
     {
