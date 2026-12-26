@@ -1,14 +1,14 @@
 // Автоматически сгенерировано prices.mjs. Не редактировать вручную.
 window.GIFT_PRICES = {
-  "updatedAt": "2026-12-26T01:49:43.139Z",
+  "updatedAt": "2026-12-26T08:29:51.096Z",
   "source": "stalzone-eco.com",
   "currency": "RUB",
   "items": [
     {
       "id": "ogromnyy-podarok",
       "name": "Огромный подарок",
-      "price": 11757,
-      "deals": 112127,
+      "price": 11717,
+      "deals": 113375,
       "available": true
     },
     {
