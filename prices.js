@@ -1,36 +1,36 @@
 // Автоматически сгенерировано prices.mjs. Не редактировать вручную.
 window.GIFT_PRICES = {
-  "updatedAt": "2026-12-27T21:06:19.467Z",
+  "updatedAt": "2026-12-28T01:15:54.625Z",
   "source": "stalzone-eco.com",
   "currency": "RUB",
   "items": [
     {
       "id": "ogromnyy-podarok",
       "name": "Огромный подарок",
-      "price": 11817,
-      "deals": 25777,
+      "price": 11086,
+      "deals": 47655,
       "available": true
     },
     {
       "id": "bolshoy-podarok",
       "name": "Большой подарок",
-      "price": 10044,
-      "deals": 30618,
+      "price": 9377,
+      "deals": 35744,
       "available": true
     },
     {
       "id": "obychnyy-podarok",
       "name": "Обычный подарок",
-      "price": 6499,
-      "deals": 23648,
-      "available": true
+      "price": null,
+      "deals": null,
+      "available": false
     },
     {
       "id": "malenkiy-podarok",
       "name": "Маленький подарок",
-      "price": 6455,
-      "deals": 20462,
-      "available": true
+      "price": null,
+      "deals": null,
+      "available": false
     },
     {
       "id": "skromnyy-podarok",
